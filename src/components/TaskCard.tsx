@@ -85,7 +85,7 @@ export function TaskCard({ task, onEdit }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="flex items-center gap-1 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0">
           {suggestion && (
           <Popover open={openTips} onOpenChange={setOpenTips}>
             <PopoverTrigger asChild>

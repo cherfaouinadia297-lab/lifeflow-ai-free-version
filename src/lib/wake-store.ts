@@ -36,6 +36,7 @@ export interface Alarm {
   sentence: string; // custom sentence to type
   confirmAfterMinutes: 0 | 5 | 10 | 15;
   createdAt: number;
+  scheduleAnchor?: number;
 }
 
 export interface WakeHistoryEntry {
@@ -142,15 +143,16 @@ export function useWake() {
 
   return {
     state,
+    hydrated,
     // Alarms
     addAlarm: (a: Omit<Alarm, "id" | "createdAt">) =>
       set((s) => ({ ...s, alarms: [...s.alarms, { ...a, id: crypto.randomUUID(), createdAt: Date.now() }] })),
     updateAlarm: (id: string, patch: Partial<Alarm>) =>
-      set((s) => ({ ...s, alarms: s.alarms.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
+      set((s) => ({ ...s, alarms: s.alarms.map((a) => (a.id === id ? { ...a, ...patch, scheduleAnchor: patch.time || patch.enabled === true ? Date.now() : a.scheduleAnchor } : a)) })),
     deleteAlarm: (id: string) =>
       set((s) => ({ ...s, alarms: s.alarms.filter((a) => a.id !== id) })),
     toggleAlarm: (id: string) =>
-      set((s) => ({ ...s, alarms: s.alarms.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a)) })),
+      set((s) => ({ ...s, alarms: s.alarms.map((a) => (a.id === id ? { ...a, enabled: !a.enabled, scheduleAnchor: !a.enabled ? Date.now() : a.scheduleAnchor } : a)) })),
 
     // Ringtones
     toggleFavorite: (rid: string) =>

@@ -14,6 +14,7 @@ import type {
 } from "./types";
 import { getLangMeta } from "./i18n";
 import { todayLocal, yesterdayLocal } from "./local-date";
+import { reviewSchedule, type ScheduleChange } from "./schedule-rules";
 
 const STORAGE_KEY = "lifeflow-state-v1";
 
@@ -118,6 +119,8 @@ function evaluateBadges(progress: UserProgress, completedCount: number): string[
 
 interface StoreContext {
   state: AppState;
+  hydrated: boolean;
+  applySchedule: (changes: ScheduleChange[]) => void;
   addTask: (task: Omit<Task, "id" | "createdAt" | "completed">) => void;
   updateTask: (id: string, patch: Partial<Task>) => void;
   deleteTask: (id: string) => void;
@@ -193,6 +196,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const api = useMemo<StoreContext>(
     () => ({
       state,
+      hydrated,
+      applySchedule: (changes) => setState((s) => {
+        const review = reviewSchedule(changes, s.tasks);
+        return review.valid ? { ...s, tasks: review.tasks } : s;
+      }),
       addTask: (t) => {
         setState((s) => ({
           ...s,
@@ -210,7 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateTask: (id, patch) => {
         setState((s) => ({
           ...s,
-          tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+          tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch, notified: patch.notified ?? (patch.date || patch.startTime ? false : t.notified) } : t)),
         }));
       },
       deleteTask: (id) => {
@@ -341,7 +349,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWeatherCoords: (c) => setState((s) => ({ ...s, weather: { ...s.weather, coords: c } })),
       setWeatherCache: (c) => setState((s) => ({ ...s, weather: { ...s.weather, cache: c } })),
     }),
-    [state],
+    [state, hydrated],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

@@ -36,6 +36,23 @@ type Dict = Record<string, string>;
 // English (default, source of truth)
 // -----------------------------------------------------------------------------
 const EN: Dict = {
+  "schedule.general": "General Daily Schedule",
+  "schedule.generalHint": "Your day, hour by hour. Activities stay synchronized with Tasks.",
+  "schedule.invalidTime": "Choose a valid date and an end time after the start time.",
+  "schedule.conflict": "This activity overlaps with: {titles}",
+  "schedule.workingStart": "Working day starts",
+  "schedule.workingEnd": "Working day ends",
+  "schedule.breakMinutes": "Break between tasks (minutes)",
+  "schedule.generate": "Generate Suggested Schedule",
+  "schedule.generating": "Generating your suggestion…",
+  "schedule.aiLimit": "Suggestions use your existing tasks, not invented priorities or history. Review before applying. Data currently stays on this device.",
+  "schedule.aiError": "The suggestion could not be generated. Your schedule has not changed. Try again when the AI service is available.",
+  "schedule.review": "Review Suggested Schedule",
+  "schedule.planConflict": "This suggestion cannot be applied: conflicts, invalid times, or changed tasks were detected.",
+  "schedule.apply": "Apply Suggested Schedule",
+  "schedule.applied": "Suggested schedule applied",
+  "schedule.now": "Now",
+  "schedule.addAt": "Add activity at {time}",
   // App
   appName: "LifeFlow AI",
   appTagline: "Your smart day planner",
@@ -363,6 +380,23 @@ const EN: Dict = {
 // Arabic
 // -----------------------------------------------------------------------------
 const AR: Dict = {
+  "schedule.general": "الجدول اليومي العام",
+  "schedule.generalHint": "يومك ساعة بساعة. تبقى الأنشطة متزامنة مع المهام.",
+  "schedule.invalidTime": "اختر تاريخًا صحيحًا ووقت نهاية بعد البداية.",
+  "schedule.conflict": "يتعارض هذا النشاط مع: {titles}",
+  "schedule.workingStart": "بداية يوم العمل",
+  "schedule.workingEnd": "نهاية يوم العمل",
+  "schedule.breakMinutes": "استراحة بين المهام (دقائق)",
+  "schedule.generate": "إنشاء جدول مقترح",
+  "schedule.generating": "جارٍ إنشاء الاقتراح…",
+  "schedule.aiLimit": "تستخدم الاقتراحات مهامك الموجودة دون اختراع أولويات أو سجل. راجعها قبل التطبيق. تُحفظ البيانات حاليًا على هذا الجهاز.",
+  "schedule.aiError": "تعذر إنشاء الاقتراح. لم يتغير جدولك. حاول مجددًا عند توفر خدمة الذكاء الاصطناعي.",
+  "schedule.review": "مراجعة الجدول المقترح",
+  "schedule.planConflict": "لا يمكن تطبيق الاقتراح: توجد تعارضات أو أوقات غير صحيحة أو مهام تغيرت.",
+  "schedule.apply": "تطبيق الجدول المقترح",
+  "schedule.applied": "تم تطبيق الجدول المقترح",
+  "schedule.now": "الآن",
+  "schedule.addAt": "إضافة نشاط عند {time}",
   appName: "LifeFlow AI",
   appTagline: "مساعدك الذكي لتنظيم اليوم",
 
@@ -672,6 +706,23 @@ const AR: Dict = {
 // French
 // -----------------------------------------------------------------------------
 const FR: Dict = {
+  "schedule.general": "Planning quotidien général",
+  "schedule.generalHint": "Votre journée, heure par heure. Les activités restent synchronisées avec les tâches.",
+  "schedule.invalidTime": "Choisissez une date valide et une heure de fin après le début.",
+  "schedule.conflict": "Cette activité chevauche : {titles}",
+  "schedule.workingStart": "Début de la journée de travail",
+  "schedule.workingEnd": "Fin de la journée de travail",
+  "schedule.breakMinutes": "Pause entre les tâches (minutes)",
+  "schedule.generate": "Générer un planning proposé",
+  "schedule.generating": "Génération de la proposition…",
+  "schedule.aiLimit": "Les propositions utilisent vos tâches, sans inventer de priorités ni d’historique. Vérifiez avant application. Les données restent sur cet appareil.",
+  "schedule.aiError": "Impossible de générer la proposition. Votre planning est inchangé. Réessayez lorsque le service IA est disponible.",
+  "schedule.review": "Vérifier le planning proposé",
+  "schedule.planConflict": "Application impossible : conflits, horaires invalides ou tâches modifiées.",
+  "schedule.apply": "Appliquer le planning proposé",
+  "schedule.applied": "Planning proposé appliqué",
+  "schedule.now": "Maintenant",
+  "schedule.addAt": "Ajouter une activité à {time}",
   appName: "LifeFlow AI",
   appTagline: "Votre planificateur intelligent",
 

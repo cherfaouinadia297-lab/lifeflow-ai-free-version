@@ -22,20 +22,23 @@ import { useStore } from "@/lib/store";
 import { makeI18n } from "@/lib/i18n";
 import type { Task, CategoryKey, RepeatKind } from "@/lib/types";
 import { toast } from "sonner";
+import { conflictsFor, validateActivity } from "@/lib/schedule-rules";
+import { todayLocal } from "@/lib/local-date";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   task?: Task | null;
   defaultDate?: string;
+  defaultTime?: string;
 }
 
-export function TaskDialog({ open, onOpenChange, task, defaultDate }: Props) {
+export function TaskDialog({ open, onOpenChange, task, defaultDate, defaultTime }: Props) {
   const { addTask, updateTask, state } = useStore();
   const i = makeI18n(state.language);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState(defaultDate ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(defaultDate ?? todayLocal());
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
   const [category, setCategory] = useState<CategoryKey>("study");
@@ -54,13 +57,14 @@ export function TaskDialog({ open, onOpenChange, task, defaultDate }: Props) {
     } else {
       setTitle("");
       setDescription("");
-      setDate(defaultDate ?? new Date().toISOString().slice(0, 10));
-      setStartTime("09:00");
-      setEndTime("10:00");
+      setDate(defaultDate ?? todayLocal());
+      setStartTime(defaultTime ?? "09:00");
+      const hour = Number((defaultTime ?? "09:00").slice(0, 2));
+      setEndTime(hour === 23 ? "23:59" : `${String(hour + 1).padStart(2, "0")}:00`);
       setCategory("study");
       setRepeat("none");
     }
-  }, [open, task, defaultDate]);
+  }, [open, task, defaultDate, defaultTime]);
 
   const handleSave = () => {
     if (!title.trim()) {
@@ -78,6 +82,9 @@ export function TaskDialog({ open, onOpenChange, task, defaultDate }: Props) {
       color: meta.color,
       repeat,
     };
+    if (!validateActivity(payload)) { toast.error(i.t("schedule.invalidTime")); return; }
+    const conflicts = conflictsFor({ ...payload, id: task?.id ?? "new" }, state.tasks);
+    if (conflicts.length) { toast.error(i.t("schedule.conflict", { titles: conflicts.map((t) => t.title).join(", ") })); return; }
     if (task) {
       updateTask(task.id, payload);
       toast.success(i.t("task.updated"));

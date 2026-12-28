@@ -160,24 +160,24 @@ function RootComponent() {
 }
 
 function NotificationScheduler() {
-  const { state, updateTask, setRinging, finishTimer } = useStore();
+  const { state, hydrated, updateTask, setRinging, finishTimer } = useStore();
   const wake = useWake();
 
   // Register the service worker once
   useEffect(() => {
     void registerNotificationSW();
-    // On native Android, ask for notification/exact-alarm permission once.
-    if (isNative()) void requestNativePermissions();
+    // Permission prompts are requested from Settings, after an explanation and user gesture.
   }, []);
 
   // Native: sync task + wake-up + prayer alarms with Android AlarmManager.
   useEffect(() => {
-    if (!isNative()) return;
-    void syncAllNativeAlarms(state, wake.state);
-  }, [state, wake.state]);
+    if (!isNative() || !hydrated || !wake.hydrated) return;
+    void syncAllNativeAlarms(state, wake.state).catch((error) => { console.error("Native alarm synchronization failed", error); });
+  }, [state.tasks, state.prayer, state.language, wake.state.alarms, hydrated, wake.hydrated]);
 
   // Precise per-task alarm scheduling (re-runs whenever tasks change)
   useEffect(() => {
+    if (isNative()) return;
     const cleanup = scheduleTaskAlarms(state.tasks, (t) => {
       const body = `حان موعد النشاط (${t.startTime})`;
       notify(t.title, body);

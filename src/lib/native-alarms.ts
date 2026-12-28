@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import type { Task } from "./types";
+import { LifeFlowAlarms } from "./alarm-sync";
 
 /**
  * Native alarm scheduling powered by Capacitor's LocalNotifications plugin.
@@ -31,7 +32,7 @@ function taskNotificationId(taskId: string): number {
 }
 
 async function ensureChannel() {
-  if (!isNative()) return;
+  if (Capacitor.getPlatform() !== "android") return;
   try {
     await LocalNotifications.createChannel({
       id: CHANNEL_ID,
@@ -54,6 +55,7 @@ export async function requestNativePermissions(): Promise<boolean> {
   await ensureChannel();
   try {
     const perms = await LocalNotifications.requestPermissions();
+    if (Capacitor.getPlatform() === "ios" && Capacitor.isPluginAvailable("LifeFlowAlarms")) await LifeFlowAlarms.requestAuthorization();
     return perms.display === "granted";
   } catch {
     return false;
@@ -67,7 +69,8 @@ export async function checkNativePermissions(): Promise<{
   if (!isNative()) return { notifications: false, exactAlarm: false };
   try {
     const perms = await LocalNotifications.checkPermissions();
-    return { notifications: perms.display === "granted", exactAlarm: true };
+    const exact = Capacitor.getPlatform() === "android" ? (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted" : false;
+    return { notifications: perms.display === "granted", exactAlarm: exact };
   } catch {
     return { notifications: false, exactAlarm: false };
   }
@@ -84,8 +87,9 @@ export async function syncTaskAlarms(tasks: Task[]): Promise<void> {
   // Cancel every pending scheduled alarm so we start from a clean slate.
   try {
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length) {
-      await LocalNotifications.cancel({ notifications: pending.notifications });
+    const owned = pending.notifications.filter((n) => n.extra?.taskId);
+    if (owned.length) {
+      await LocalNotifications.cancel({ notifications: owned });
     }
   } catch {
     /* noop */

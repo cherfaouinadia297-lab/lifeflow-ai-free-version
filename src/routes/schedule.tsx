@@ -11,18 +11,24 @@ import { getCategory } from "@/lib/categories";
 import type { Task } from "@/lib/types";
 import { toLocalISO } from "@/lib/local-date";
 import { makeI18n } from "@/lib/i18n";
+import { GeneralDailySchedule } from "@/components/GeneralDailySchedule";
 
 export const Route = createFileRoute("/schedule")({
+  validateSearch: (search: Record<string, unknown>): { view?: string } => ({ view: typeof search["view"] === "string" ? search["view"] : undefined }),
   head: () => ({
     meta: [
       { title: "الجدول — LifeFlow AI" },
-      { name: "description", content: "اعرض جدولك يوميًا أو أسبوعيًا أو شهريًا." },
+      { name: "description", content: "Daily, weekly, monthly and hourly planning in LifeFlow AI." },
+      { property: "og:title", content: "Schedule — LifeFlow AI" },
+      { property: "og:description", content: "Plan daily activities and review AI schedule suggestions." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SchedulePage,
 });
 
-type View = "day" | "week" | "month";
+type View = "day" | "week" | "month" | "general";
 
 const toISO = toLocalISO;
 
@@ -30,14 +36,18 @@ function SchedulePage() {
   const { state } = useStore();
   const i18n = makeI18n(state.language);
   const { t } = i18n;
-  const [view, setView] = useState<View>("day");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const view = (["day", "week", "month", "general"].includes(search.view ?? "") ? search.view : "day") as View;
+  const setView = (value: View) => void navigate({ search: (previous) => ({ ...previous, view: value }) });
+  const [defaultTime, setDefaultTime] = useState<string | undefined>();
   const [cursor, setCursor] = useState<Date>(new Date());
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
 
   const shift = (delta: number) => {
     const d = new Date(cursor);
-    if (view === "day") d.setDate(d.getDate() + delta);
+    if (view === "day" || view === "general") d.setDate(d.getDate() + delta);
     if (view === "week") d.setDate(d.getDate() + delta * 7);
     if (view === "month") d.setMonth(d.getMonth() + delta);
     setCursor(d);
@@ -51,6 +61,7 @@ function SchedulePage() {
           <Button
             onClick={() => {
               setEditing(null);
+              setDefaultTime(undefined);
               setOpen(true);
             }}
             className="bg-gradient-primary"
@@ -62,10 +73,11 @@ function SchedulePage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-soft">
           <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               <TabsTrigger value="day">{t("schedule.day")}</TabsTrigger>
               <TabsTrigger value="week">{t("schedule.week")}</TabsTrigger>
               <TabsTrigger value="month">{t("schedule.month")}</TabsTrigger>
+              <TabsTrigger value="general">{t("schedule.general")}</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -82,6 +94,7 @@ function SchedulePage() {
           </div>
         </div>
 
+        {view === "general" && <GeneralDailySchedule date={toISO(cursor)} onAdd={(time) => { setEditing(null); setDefaultTime(time); setOpen(true); }} onEdit={(task) => { setEditing(task); setOpen(true); }} />}
         {view === "day" && (
           <DayView
             date={cursor}
@@ -110,6 +123,7 @@ function SchedulePage() {
         onOpenChange={setOpen}
         task={editing}
         defaultDate={toISO(cursor)}
+        defaultTime={defaultTime}
       />
     </AppShell>
   );
