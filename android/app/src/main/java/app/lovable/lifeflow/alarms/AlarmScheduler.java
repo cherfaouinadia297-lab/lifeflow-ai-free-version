@@ -22,6 +22,7 @@ final class AlarmScheduler {
     }
 
     static void scheduleFromStore(Context context) {
+        cancelStored(context);
         JSONArray ids = new JSONArray();
         JSONArray items = AlarmStore.getItems(context);
         long now = System.currentTimeMillis();
@@ -29,7 +30,7 @@ final class AlarmScheduler {
             JSONObject item = items.optJSONObject(i);
             if (item == null || !item.optBoolean("enabled", true)) continue;
             String kind = item.optString("kind", "alarm");
-            if ("wake".equals(kind)) {
+            if (("wake".equals(kind) && item.optLong("epochMillis", 0L) == 0L) || !"none".equals(item.optString("repeat", "none"))) {
                 scheduleWakeOccurrences(context, item, now, ids);
             } else {
                 long at = item.optLong("epochMillis", 0L);
@@ -42,9 +43,20 @@ final class AlarmScheduler {
     static void scheduleSnooze(Context context, String payload, int minutes) {
         try {
             JSONObject item = new JSONObject(payload);
-            item.put("id", item.optString("id", "alarm") + ":snooze:" + System.currentTimeMillis());
+            item.put("id", item.optString("id", "alarm") + ":snooze");
+            item.put("kind", "snooze");
+            item.put("repeat", "none");
+            item.put("epochMillis", System.currentTimeMillis() + Math.max(1, minutes) * 60_000L);
             item.put("body", item.optString("body", "") + " · Snooze");
-            scheduleOne(context, item, System.currentTimeMillis() + Math.max(1, minutes) * 60_000L, null);
+            JSONArray stored = AlarmStore.getItems(context);
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < stored.length(); i++) {
+                JSONObject old = stored.optJSONObject(i);
+                if (old != null && !old.optString("id").equals(item.optString("id"))) next.put(old);
+            }
+            next.put(item);
+            AlarmStore.setItems(context, next);
+            scheduleFromStore(context);
         } catch (Exception ignored) {}
     }
 
@@ -72,10 +84,22 @@ final class AlarmScheduler {
             c.set(Calendar.SECOND, 0);
             c.set(Calendar.MILLISECOND, 0);
             if (c.getTimeInMillis() <= now) continue;
+            if (!item.optString("date", "").isEmpty()) {
+                String date = String.format(java.util.Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+                if (date.compareTo(item.optString("date")) < 0) continue;
+                if ("weekly".equals(item.optString("repeat"))) {
+                    try {
+                        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                        Calendar original = Calendar.getInstance();
+                        original.setTime(format.parse(item.optString("date")));
+                        if (original.get(Calendar.DAY_OF_WEEK) != c.get(Calendar.DAY_OF_WEEK)) continue;
+                    } catch (Exception e) { continue; }
+                }
+            }
             int jsDay = c.get(Calendar.DAY_OF_WEEK) - 1;
             if (days != null && days.length() > 0 && !containsDay(days, jsDay)) continue;
             scheduleOne(context, item, c.getTimeInMillis(), ids);
-            if (days == null || days.length() == 0) break;
+            if ((days == null || days.length() == 0) && "none".equals(item.optString("repeat", "none"))) break;
         }
     }
 
@@ -96,8 +120,16 @@ final class AlarmScheduler {
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        else am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
+        try {
+            if (canScheduleExact(context)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } else {
+                // Keep reminders scheduled, but diagnostics must report reduced accuracy.
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            }
+        } catch (SecurityException revoked) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
         if (ids != null) ids.put(requestCode);
     }
 

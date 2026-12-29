@@ -33,8 +33,8 @@ public class AlarmForegroundService extends Service {
         JSONObject item = parse(payload);
         ensureChannel(this);
         startForeground(NOTIFICATION_ID, buildNotification(item, payload));
-        startSound();
-        return START_STICKY;
+        startSound(item);
+        return START_NOT_STICKY;
     }
 
     @Override public void onDestroy() {
@@ -79,23 +79,27 @@ public class AlarmForegroundService extends Service {
                 .setAutoCancel(false)
                 .setContentIntent(content)
                 .setFullScreenIntent(fullScreen, true)
-                .addAction(0, "Stop", stopPi)
+                .addAction(0, item.optString("stopLabel", "Stop"), stopPi)
                 .build();
     }
 
-    private void startSound() {
+    private void startSound(JSONObject item) {
         stopSound();
         try {
             Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            player = MediaPlayer.create(this, uri);
-            if (player == null) return;
+            player = new MediaPlayer();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 player.setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build());
             }
+            player.setDataSource(this, uri);
+            player.prepare();
+            float volume = (float) Math.max(0, Math.min(1, item.optDouble("volume", 0.7)));
+            player.setVolume(volume, volume);
+            player.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             player.setLooping(true);
             player.start();
         } catch (Exception ignored) {}

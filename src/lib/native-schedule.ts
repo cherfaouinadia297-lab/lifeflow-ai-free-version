@@ -1,3 +1,4 @@
+import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import type { NativeAlarmItem } from './alarm-sync';
 import type { Alarm } from './wake-store';
 
@@ -16,8 +17,8 @@ export function notificationId(id: string): number {
   return (hash & 0x7fffffff) || 1;
 }
 
-export function fallbackNotifications(items: NativeAlarmItem[], now = Date.now()) {
-  return items.filter((item) => item.enabled).flatMap((item) => {
+export function fallbackNotifications(items: NativeAlarmItem[], now = Date.now()): LocalNotificationSchema[] {
+  return items.filter((item) => item.enabled).flatMap<LocalNotificationSchema>((item) => {
     const base = { title: item.title, body: item.body, channelId: 'lifeflow-alarms', extra: { lifeflowManaged: true, kind: item.kind, id: item.id } };
     if (item.epochMillis) return item.epochMillis > now ? [{ ...base, id: notificationId(item.id), schedule: { at: new Date(item.epochMillis), allowWhileIdle: true } }] : [];
     const [hour, minute] = (item.time ?? '').split(':').map(Number);

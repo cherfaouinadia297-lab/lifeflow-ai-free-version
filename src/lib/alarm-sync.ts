@@ -72,7 +72,7 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
       kind: "task" as const,
       title: t.title,
       body: t.description || `${t.startTime} · LifeFlow AI`,
-      enabled: dateTimeMs(t.date, t.startTime) > now,
+      enabled: t.repeat !== "none" || dateTimeMs(t.date, t.startTime) > now,
       epochMillis: dateTimeMs(t.date, t.startTime),
       date: t.date,
       time: t.startTime,

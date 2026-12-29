@@ -35,6 +35,8 @@ public class LifeFlowAlarmsPlugin extends Plugin {
     @PluginMethod public void diagnostics(PluginCall call) {
         Context c = getContext();
         JSObject ret = new JSObject();
+        ret.put("platform", "android");
+        ret.put("limitations", "Exact permission, notifications and device power are required. Force-stop prevents delivery until reopened. Battery restrictions may delay alarms.");
         ret.put("sdk", Build.VERSION.SDK_INT);
         ret.put("manufacturer", Build.MANUFACTURER);
         ret.put("model", Build.MODEL);
@@ -88,7 +90,7 @@ public class LifeFlowAlarmsPlugin extends Plugin {
         AlarmForegroundService.ensureChannel(c);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        return nm != null && nm.getNotificationChannel(AlarmForegroundService.CHANNEL_ID) != null;
+        return nm != null && nm.getNotificationChannel(AlarmForegroundService.CHANNEL_ID) != null && nm.getNotificationChannel(AlarmForegroundService.CHANNEL_ID).getImportance() >= NotificationManager.IMPORTANCE_HIGH;
     }
 
     private String oemGuide() {

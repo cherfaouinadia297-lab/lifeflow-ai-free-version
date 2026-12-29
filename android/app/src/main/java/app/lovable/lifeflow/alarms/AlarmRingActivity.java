@@ -47,10 +47,10 @@ public class AlarmRingActivity extends Activity {
         TextView body = text(item.optString("body", ""), 16, false);
         TextView clock = text(DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT).format(new Date()), 14, false);
 
-        Button stop = button(prayer ? "إيقاف الأذان" : "Stop alarm");
+        Button stop = button(item.optString("stopLabel", prayer ? "إيقاف الأذان" : "Stop alarm"));
         stop.setOnClickListener(v -> stopAndFinish());
-        Button snooze = button("Snooze 9 min");
-        snooze.setVisibility(prayer ? View.GONE : View.VISIBLE);
+        Button snooze = button(item.optString("snoozeLabel", "Snooze") + " " + item.optInt("snoozeMinutes", 9) + " min");
+        snooze.setVisibility(prayer || item.optInt("snoozeMinutes", 9) <= 0 ? View.GONE : View.VISIBLE);
         snooze.setOnClickListener(v -> { AlarmScheduler.scheduleSnooze(this, payload, item.optInt("snoozeMinutes", 9)); stopAndFinish(); });
 
         root.addView(icon);
