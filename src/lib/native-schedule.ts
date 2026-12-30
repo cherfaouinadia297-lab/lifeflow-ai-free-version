@@ -19,7 +19,7 @@ export function notificationId(id: string): number {
 
 export function fallbackNotifications(items: NativeAlarmItem[], now = Date.now()): LocalNotificationSchema[] {
   return items.filter((item) => item.enabled).flatMap<LocalNotificationSchema>((item) => {
-    const base = { title: item.title, body: item.body, channelId: 'lifeflow-alarms', extra: { lifeflowManaged: true, kind: item.kind, id: item.id } };
+    const base = { title: item.title, body: item.body, channelId: 'lifeflow-alarms', smallIcon: 'ic_stat_lifeflow', extra: { lifeflowManaged: true, kind: item.kind, id: item.id } };
     if (item.epochMillis) return item.epochMillis > now ? [{ ...base, id: notificationId(item.id), schedule: { at: new Date(item.epochMillis), allowWhileIdle: true } }] : [];
     const [hour, minute] = (item.time ?? '').split(':').map(Number);
     if (!Number.isInteger(hour) || !Number.isInteger(minute) || !item.days?.length) return [];

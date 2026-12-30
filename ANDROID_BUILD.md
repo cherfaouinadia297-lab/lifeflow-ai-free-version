@@ -1,12 +1,12 @@
 # LifeFlow AI — بناء تطبيق Android الأصلي
 
 تم تجهيز المشروع بـ **Capacitor** لتحويل PWA إلى تطبيق Android حقيقي مع نظام
-تنبيهات أصلي (AlarmManager + Boot Receiver) يعمل حتى عند إغلاق التطبيق.
+تنبيهات أصلي (AlarmManager + Boot Receiver) يعمل عند إغلاق التطبيق إغلاقًا عاديًا وفق الأذونات وقيود النظام.
 
 ## متطلبات المرة الأولى (على جهازك المحلي)
 
 1. تثبيت **Android Studio** (Hedgehog أو أحدث) — https://developer.android.com/studio
-2. تثبيت **Java JDK 17** و**Android SDK 34** (Android Studio يتكفّل بهما).
+2. تثبيت **Java JDK 21** و**Android SDK 36** (Android Studio يتكفّل بهما).
 3. متغيّر البيئة `ANDROID_HOME` يشير إلى مجلد SDK.
 
 ## خطوات البناء
@@ -54,7 +54,7 @@ bun run android:open
 
 - كل مهمة يُنشئها المستخدم تُسجَّل تلقائيًا في `AlarmManager` عبر
   `@capacitor/local-notifications` (ملف `src/lib/native-alarms.ts`).
-- `allowWhileIdle: true` يضمن الرنين حتى في وضع Doze.
+- `allowWhileIdle: true` يسمح بالتنبيه أثناء Doze عندما يسمح النظام، لكنه لا يضمن التوقيت في كل الأجهزة.
 - قناة `lifeflow-alarms` بأهمية `HIGH` وظهور فوق شاشة القفل.
 - عند إعادة تشغيل الهاتف، الـ Broadcast Receiver المدمج في Capacitor يعيد
   جدولة كل التنبيهات المعلّقة تلقائيًا.
@@ -80,3 +80,5 @@ bun run android:open
 - سجل التنبيهات المخزّن محليًا.
 
 اطلب "نفّذ Phase 2" عندما تريد المتابعة.
+
+> لا يمكن لأي تطبيق ضمان رنين منبه والهاتف المطفأ. الإيقاف الإجباري للتطبيق أو إلغاء الأذونات أو قيود الشركة المصنّعة قد تمنع التنبيه أو تؤخره.

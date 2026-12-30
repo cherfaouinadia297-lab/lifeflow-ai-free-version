@@ -105,7 +105,7 @@ function SettingsPage() {
                 <Zap className="me-1 h-4 w-4" /> {t("settings.native.test")}
               </Button>
               <Button asChild variant="outline">
-                <Link to="/alarm-diagnostics"><Activity className="me-1 h-4 w-4" /> تشخيص المنبهات</Link>
+                <Link to="/alarm-diagnostics"><Activity className="me-1 h-4 w-4" /> {t("nav.alarmDiagnostics")}</Link>
               </Button>
             </div>
           </Section>

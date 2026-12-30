@@ -40,7 +40,6 @@ async function ensureChannel() {
       description: "Task alarms and reminders",
       importance: 5, // IMPORTANCE_HIGH
       visibility: 1, // VISIBILITY_PUBLIC — show on lock screen
-      sound: "alarm.wav",
       vibration: true,
       lights: true,
       lightColor: "#2E8B8B",
@@ -55,8 +54,21 @@ export async function requestNativePermissions(): Promise<boolean> {
   await ensureChannel();
   try {
     const perms = await LocalNotifications.requestPermissions();
-    if (Capacitor.getPlatform() === "ios" && Capacitor.isPluginAvailable("LifeFlowAlarms")) await LifeFlowAlarms.requestAuthorization();
-    return perms.display === "granted";
+    if (perms.display !== "granted") return false;
+
+    if (Capacitor.getPlatform() === "android") {
+      const exact = await LocalNotifications.checkExactNotificationSetting();
+      if (exact.exact_alarm !== "granted") {
+        const changed = await LocalNotifications.changeExactNotificationSetting();
+        return changed.exact_alarm === "granted";
+      }
+      return true;
+    }
+
+    if (Capacitor.getPlatform() === "ios" && Capacitor.isPluginAvailable("LifeFlowAlarms")) {
+      await LifeFlowAlarms.requestAuthorization();
+    }
+    return true;
   } catch {
     return false;
   }
@@ -116,7 +128,7 @@ export async function syncTaskAlarms(tasks: Task[]): Promise<void> {
         at,
         allowWhileIdle: true, // fire during Doze
       },
-      smallIcon: "ic_stat_icon_config_sample",
+      smallIcon: "ic_stat_lifeflow",
       largeBody: task.description,
       autoCancel: false,
       ongoing: true, // keep visible until user dismisses
@@ -147,7 +159,7 @@ export async function fireTestAlarm() {
         body: "إذا رأيت هذا الإشعار، فإن نظام التنبيهات يعمل بشكل صحيح.",
         channelId: CHANNEL_ID,
         schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
-        smallIcon: "ic_stat_icon_config_sample",
+        smallIcon: "ic_stat_lifeflow",
       },
     ],
   });

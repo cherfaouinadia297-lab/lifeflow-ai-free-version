@@ -68,7 +68,7 @@ public class AlarmForegroundService extends Service {
         Intent stop = new Intent(this, AlarmForegroundService.class).setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(this, 7003, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_lifeflow)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

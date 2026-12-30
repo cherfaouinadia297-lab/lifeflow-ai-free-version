@@ -53,6 +53,13 @@ function AlarmDiagnosticsPage() {
               <Info icon={<Bell className="h-4 w-4" />} label="منبهات مجدولة" value={String(data.pendingAlarms)} />
             </Card>
 
+            {data.limitations && (
+              <Card className="flex items-start gap-3 border-amber-500/40 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+                <p className="text-sm text-muted-foreground">{data.limitations}</p>
+              </Card>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               {rows.map(([label, ok, note]) => (
                 <Card key={label} className="flex items-start gap-3 p-4">

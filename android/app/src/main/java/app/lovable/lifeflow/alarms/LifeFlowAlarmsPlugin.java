@@ -36,7 +36,7 @@ public class LifeFlowAlarmsPlugin extends Plugin {
         Context c = getContext();
         JSObject ret = new JSObject();
         ret.put("platform", "android");
-        ret.put("limitations", "Exact permission, notifications and device power are required. Force-stop prevents delivery until reopened. Battery restrictions may delay alarms.");
+        ret.put("limitations", "A powered-off phone cannot deliver alarms. Force-stop prevents delivery until reopened. Exact permission, notifications, battery restrictions and manufacturer behavior may prevent or delay delivery.");
         ret.put("sdk", Build.VERSION.SDK_INT);
         ret.put("manufacturer", Build.MANUFACTURER);
         ret.put("model", Build.MODEL);
