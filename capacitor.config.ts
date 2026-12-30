@@ -3,7 +3,9 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "app.lovable.lifeflow",
   appName: "LifeFlow AI",
-  webDir: "dist/client",
+  // TanStack Start (Nitro) writes the prerendered static app to .output/public.
+  // Keep this aligned with the actual Vite build output for Capacitor sync.
+  webDir: ".output/public",
   bundledWebRuntime: false,
   android: {
     allowMixedContent: false,
