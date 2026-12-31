@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "app.lovable.lifeflow",
+  appId: "app.lovable.lifeflow.standalone",
   appName: "LifeFlow AI",
   // TanStack Start/Nitro writes the prerendered client assets to .output/public.
   webDir: ".output/public",
