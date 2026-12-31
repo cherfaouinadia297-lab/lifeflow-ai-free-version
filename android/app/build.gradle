@@ -1,10 +1,12 @@
 apply plugin: 'com.android.application'
 
 android {
+    // Keep the Android namespace stable for the existing native Java source packages.
     namespace = "app.lovable.lifeflow"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.lovable.lifeflow"
+        // A new application ID lets this standalone APK coexist with the previous installation.
+        applicationId "app.lovable.lifeflow.standalone"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
