@@ -40,7 +40,10 @@ public class AlarmRingActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setPadding(48, 48, 48, 48);
-        root.setBackgroundColor(prayer ? Color.rgb(6, 45, 45) : Color.rgb(15, 23, 42));
+        if (prayer) root.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(4, 24, 42), Color.rgb(8, 70, 65), Color.rgb(6, 30, 38)}));
+        else root.setBackgroundColor(Color.rgb(15, 23, 42));
 
         TextView icon = text(prayer ? "🕌" : "⏰", 64, true);
         TextView title = text(item.optString("title", prayer ? "Prayer time" : "Wake up"), 28, true);
@@ -57,6 +60,12 @@ public class AlarmRingActivity extends Activity {
         root.addView(title);
         root.addView(body);
         root.addView(clock);
+        if (prayer) {
+            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+            shape.setColor(Color.rgb(245, 239, 213)); shape.setCornerRadius(48);
+            stop.setBackground(shape); stop.setTextColor(Color.rgb(6, 45, 45)); stop.setMinimumHeight(144);
+            stop.setElevation(8);
+        }
         root.addView(stop);
         root.addView(snooze);
         setContentView(root);

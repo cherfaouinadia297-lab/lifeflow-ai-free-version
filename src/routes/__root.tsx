@@ -173,7 +173,7 @@ function NotificationScheduler() {
   useEffect(() => {
     if (!isNative() || !hydrated || !wake.hydrated) return;
     void syncAllNativeAlarms(state, wake.state).catch((error) => { console.error("Native alarm synchronization failed", error); });
-  }, [state.tasks, state.prayer, state.language, wake.state.alarms, hydrated, wake.hydrated]);
+  }, [state.tasks, state.prayer, state.timer.endsAt, state.volume, state.language, wake.state.alarms, wake.state.customs, hydrated, wake.hydrated]);
 
   // Precise per-task alarm scheduling (re-runs whenever tasks change)
   useEffect(() => {
@@ -194,6 +194,7 @@ function NotificationScheduler() {
     if (!endsAt) return;
     const tick = () => {
       if (Date.now() >= endsAt) {
+        if (isNative()) { finishTimer(); return; }
         notify("انتهى الموقت", "حان وقت العودة!");
         startAlarm(state.ringtone as RingtoneId, state.volume);
         setRinging({ title: "انتهى الموقت", body: "حان وقت العودة!", startedAt: Date.now() });

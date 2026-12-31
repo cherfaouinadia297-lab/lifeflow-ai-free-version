@@ -57,6 +57,7 @@ export function AdhanFullScreen({ prayerKey, onClose }: Props) {
         /* browser autoplay may block; user will hit unmute */
       });
     }
+    audio.onended = onClose;
     audioRef.current = audio;
     return () => {
       try {
@@ -124,7 +125,7 @@ export function AdhanFullScreen({ prayerKey, onClose }: Props) {
         />
       )}
       {/* Blur + darkening overlay */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
+      <div className="absolute inset-0 bg-linear-to-b from-black/50 via-black/25 to-black/70 backdrop-blur-[2px]" />
 
       {/* Header */}
       <div className="relative z-10 flex w-full items-center justify-between p-6">
@@ -134,7 +135,7 @@ export function AdhanFullScreen({ prayerKey, onClose }: Props) {
         </div>
         <button
           onClick={toggleMute}
-          className="grid h-10 w-10 place-items-center rounded-full bg-white/10 backdrop-blur transition hover:bg-white/20"
+          className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/30 shadow-lg backdrop-blur transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white"
           aria-label="mute"
         >
           {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
@@ -170,7 +171,7 @@ export function AdhanFullScreen({ prayerKey, onClose }: Props) {
       <div className="relative z-10 flex w-full flex-col items-center gap-3 p-8">
         <Button
           size="lg"
-          className="h-14 w-full max-w-sm rounded-full bg-white/95 text-lg font-bold text-slate-900 shadow-lg hover:bg-white"
+          className="h-14 w-full max-w-sm rounded-full bg-white/95 text-lg font-bold text-slate-900 shadow-xl ring-1 ring-white/40 hover:bg-white active:scale-95 transition"
           onClick={stop}
         >
           {tr("adhan.stop")}

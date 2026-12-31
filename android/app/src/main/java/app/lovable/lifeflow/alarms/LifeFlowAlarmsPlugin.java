@@ -24,7 +24,9 @@ public class LifeFlowAlarmsPlugin extends Plugin {
     @PluginMethod public void sync(PluginCall call) {
         try {
             JSArray arr = call.getArray("alarms", new JSArray());
-            AlarmScheduler.replaceAll(getContext(), new JSONArray(arr.toString()));
+            JSONArray items = new JSONArray(arr.toString());
+            for (int i = 0; i < items.length(); i++) AlarmSound.prepare(getContext(), items.getJSONObject(i));
+            AlarmScheduler.replaceAll(getContext(), items);
             JSObject ret = new JSObject();
             ret.put("stored", AlarmScheduler.storedItemCount(getContext()));
             ret.put("pending", AlarmScheduler.pendingCount(getContext()));

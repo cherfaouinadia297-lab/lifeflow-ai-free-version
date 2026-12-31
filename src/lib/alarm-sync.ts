@@ -5,9 +5,15 @@ import type { Alarm, WakeState } from "./wake-store";
 import { makeI18n } from "./i18n";
 import { oneTimeWakeAt, fallbackNotifications } from "./native-schedule";
 
+import { BUILT_IN_RINGTONES, type SynthPattern } from "./ringtones-catalog";
+import { resolveAdhan } from "./adhan-library";
+
 export interface NativeAlarmItem {
   id: string;
-  kind: "task" | "wake" | "prayer";
+  kind: "task" | "wake" | "prayer" | "timer";
+  soundUrl?: string;
+  synth?: SynthPattern;
+  fadeInSeconds?: number;
   title: string;
   body: string;
   enabled: boolean;
@@ -89,6 +95,9 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
     ...(a.days.length === 0 ? { epochMillis: oneTimeWakeAt(a) } : {}),
     vibrate: a.vibrate,
     volume: a.volume,
+    fadeInSeconds: a.fadeInSeconds,
+    synth: BUILT_IN_RINGTONES.find((r) => r.id === a.ringtoneId)?.synth,
+    soundUrl: wake.customs.find((r) => r.id === a.ringtoneId)?.dataUrl,
     time: a.time,
     days: a.days,
     snoozeMinutes: a.snoozeMinutes,
@@ -105,6 +114,8 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
       prayerAlarms.push({
         id: `prayer:${prayer.cache.date}:${key}`,
         kind: "prayer",
+        soundUrl: resolveAdhan(prayer.adhanId, prayer.customAdhans)?.url,
+        volume: app.volume,
         title: `🕌 ${label}`,
         body: `${prayer.coords?.city ?? "LifeFlow AI"} · ${time}`,
         enabled: true,
@@ -115,7 +126,11 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
     }
   }
 
-  return [...tasks, ...wakeAlarms, ...prayerAlarms].map((item) => ({ ...item, language: app.language, stopLabel: t("stopAlarm"), snoozeLabel: t("wake.snooze") }));
+  const timerAlarms: NativeAlarmItem[] = app.timer.endsAt && app.timer.endsAt > now ? [{
+    id: "timer:pomodoro", kind: "timer", title: t("timer"), body: t("timer.done"),
+    enabled: true, epochMillis: app.timer.endsAt, volume: app.volume,
+  }] : [];
+  return [...tasks, ...wakeAlarms, ...prayerAlarms, ...timerAlarms].map((item) => ({ ...item, language: app.language, stopLabel: t("stopAlarm"), snoozeLabel: t("wake.snooze") }));
 }
 
 let syncQueue: Promise<void> | undefined;

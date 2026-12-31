@@ -23,6 +23,7 @@ public class AlarmForegroundService extends Service {
     static final String ACTION_STOP = "app.lovable.lifeflow.alarms.STOP";
     private static final int NOTIFICATION_ID = 730001;
     private MediaPlayer player;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
@@ -95,17 +96,35 @@ public class AlarmForegroundService extends Service {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build());
             }
-            player.setDataSource(this, uri);
-            player.prepare();
+            String selected = item.optString("soundUrl", "");
+            player.setDataSource(this, selected.isEmpty() ? uri : Uri.parse(selected));
             float volume = (float) Math.max(0, Math.min(1, item.optDouble("volume", 0.7)));
             player.setVolume(volume, volume);
             player.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
-            player.setLooping(true);
-            player.start();
-        } catch (Exception ignored) {}
+            player.setLooping(!"prayer".equals(item.optString("kind")));
+            MediaPlayer current = player;
+            player.setOnCompletionListener(p -> stopSelf());
+            player.setOnErrorListener((p, what, extra) -> { android.util.Log.e("LifeFlowAlarms", "Selected audio could not play: " + what); stopSelf(); return true; });
+            player.setOnPreparedListener(p -> {
+                if (player != current) return;
+                p.start();
+                long fade = (long) (Math.max(0, item.optDouble("fadeInSeconds", 0)) * 1000);
+                if (fade > 0) {
+                    long start = android.os.SystemClock.elapsedRealtime();
+                    handler.post(new Runnable() { public void run() {
+                        if (player != current) return;
+                        float factor = Math.min(1f, (float) (android.os.SystemClock.elapsedRealtime() - start) / fade);
+                        current.setVolume(volume * factor, volume * factor);
+                        if (factor < 1) handler.postDelayed(this, 100);
+                    }});
+                }
+            });
+            player.prepareAsync();
+        } catch (Exception error) { android.util.Log.e("LifeFlowAlarms", "Audio preparation failed", error); stopSelf(); }
     }
 
     private void stopSound() {
+        handler.removeCallbacksAndMessages(null);
         try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) {}
         player = null;
     }

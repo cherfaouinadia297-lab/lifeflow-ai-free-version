@@ -68,7 +68,7 @@ function NewsPage() {
       else if (res.error) setError(res.error);
       setArticles(res.articles);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(i18n.t("news.loadError"));
       setArticles([]);
     } finally { setLoading(false); }
   }, [category, meta.newsLang, meta.country, query, i18n]);
@@ -162,6 +162,7 @@ function NewsPage() {
         ) : error ? (
           <Card className="p-8 text-center">
             <p className="text-sm text-muted-foreground">{error}</p>
+            <Button className="mt-4" variant="outline" onClick={() => void load()}>{i18n.t("common.retry")}</Button>
           </Card>
         ) : displayed.length === 0 ? (
           <Card className="p-12 text-center">
