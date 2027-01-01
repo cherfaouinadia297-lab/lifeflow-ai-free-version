@@ -173,7 +173,7 @@ function NotificationScheduler() {
   useEffect(() => {
     if (!isNative() || !hydrated || !wake.hydrated) return;
     void syncAllNativeAlarms(state, wake.state).catch((error) => { console.error("Native alarm synchronization failed", error); });
-  }, [state.tasks, state.prayer, state.timer.endsAt, state.volume, state.language, wake.state.alarms, wake.state.customs, hydrated, wake.hydrated]);
+  }, [state.tasks, state.prayer, state.timer.endsAt, state.timer.pausedRemaining, state.ringtone, state.volume, state.language, wake.state.alarms, wake.state.customs, hydrated, wake.hydrated]);
 
   // Precise per-task alarm scheduling (re-runs whenever tasks change)
   useEffect(() => {

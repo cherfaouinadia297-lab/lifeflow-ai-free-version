@@ -31,6 +31,7 @@ final class AlarmSound {
     }
 
     private static byte[] render(JSONObject s) {
+        if (s.has("events")) return renderEvents(s.optJSONArray("events"));
         final int rate = 22050;
         JSONArray notes = s.optJSONArray("notes");
         if (notes == null || notes.length() == 0) throw new IllegalArgumentException("empty_sound");
@@ -58,6 +59,28 @@ final class AlarmSound {
         ByteBuffer b = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN);
         b.put(new byte[]{'R','I','F','F'}).putInt(36 + samples * 2).put(new byte[]{'W','A','V','E','f','m','t',' '}).putInt(16).putShort((short)1).putShort((short)1).putInt(rate).putInt(rate * 2).putShort((short)2).putShort((short)16).put(new byte[]{'d','a','t','a'}).putInt(samples * 2);
         for (double v : mix) b.putShort((short) (Math.max(-1, Math.min(1, v)) * 32767));
+        return b.array();
+    }
+    private static byte[] renderEvents(JSONArray events) {
+        if (events == null || events.length() == 0) throw new IllegalArgumentException("empty_sound");
+        int rate = 22050;
+        double length = 0;
+        for (int j = 0; j < events.length(); j++) { JSONObject e = events.optJSONObject(j); length = Math.max(length, e.optDouble("start") + e.optDouble("duration") + .05); }
+        int samples = (int) (Math.min(30, length) * rate);
+        double[] mix = new double[samples];
+        for (int j = 0; j < events.length(); j++) {
+            JSONObject e = events.optJSONObject(j);
+            int start = (int) (e.optDouble("start") * rate);
+            double duration = e.optDouble("duration"), gain = e.optDouble("volume");
+            for (int i = 0; i < duration * rate && start + i < samples; i++) {
+                double t = (double) i / rate;
+                double env = t < .02 ? gain * t / .02 : gain * Math.pow(.0001 / Math.max(.0001, gain), (t - .02) / Math.max(.001, duration - .02));
+                mix[start + i] += wave(t * e.optDouble("frequency"), e.optString("wave", "sine")) * env;
+            }
+        }
+        ByteBuffer b = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN);
+        b.put(new byte[]{'R','I','F','F'}).putInt(36 + samples * 2).put(new byte[]{'W','A','V','E','f','m','t',' '}).putInt(16).putShort((short)1).putShort((short)1).putInt(rate).putInt(rate * 2).putShort((short)2).putShort((short)16).put(new byte[]{'d','a','t','a'}).putInt(samples * 2);
+        for (double v : mix) b.putShort((short)(Math.max(-1, Math.min(1, v)) * 32767));
         return b.array();
     }
     private static double wave(double phase, String type) {

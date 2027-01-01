@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, User } from "lucide-react";
+import { Bot, Send, Sparkles, User, Mic, MicOff, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { askAssistant } from "@/lib/assistant.functions";
 import { makeI18n } from "@/lib/i18n";
+import { useAssistantVoice } from "@/lib/use-assistant-voice";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/assistant")({
@@ -30,6 +31,7 @@ function AssistantPage() {
     { role: "assistant", content: t("assistant.hello") },
   ]);
   const [input, setInput] = useState("");
+  const voice = useAssistantVoice(lang, input, setInput);
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -109,6 +111,7 @@ function AssistantPage() {
                 }`}
               >
                 {m.content}
+                {m.role === "assistant" && <Button type="button" variant="ghost" size="sm" aria-label={voice.speaking ? "إيقاف التحدث" : "قراءة الرد بصوت"} onClick={() => void voice.speak(m.content)}><Volume2 className="h-4 w-4" /></Button>}
               </div>
             </div>
           ))}
@@ -139,6 +142,7 @@ function AssistantPage() {
           </div>
         )}
 
+        {voice.listening && <p role="status" className="text-sm text-muted-foreground">جارٍ الاستماع… اضغط لإيقافه، ثم راجع النص قبل الإرسال.</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -147,13 +151,15 @@ function AssistantPage() {
           className="flex gap-2"
         >
           <input
+            aria-label="رسالتك للمساعد"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("assistant.placeholder")}
             className="flex-1 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-soft focus:border-primary focus:outline-none"
             disabled={loading}
           />
-          <Button type="submit" disabled={loading || !input.trim()} className="bg-gradient-primary">
+          <Button type="button" variant="outline" aria-label={voice.listening ? "إيقاف الاستماع" : "بدء الإدخال الصوتي"} disabled={loading} onClick={() => void voice.toggleListening()}>{voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button>
+          <Button aria-label="إرسال الرسالة" type="submit" disabled={loading || !input.trim()} className="bg-gradient-primary">
             <Send className="h-4 w-4" />
           </Button>
         </form>

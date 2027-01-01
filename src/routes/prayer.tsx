@@ -28,6 +28,7 @@ import { t } from "@/lib/i18n";
 import { getLangMeta } from "@/lib/i18n";
 import { ADHAN_LIBRARY, resolveAdhan } from "@/lib/adhan-library";
 import { AdhanFullScreen } from "@/components/AdhanFullScreen";
+import { NativeMedia, isAndroidMedia } from "@/lib/native-media";
 import { toast } from "sonner";
 import { Play, Trash2, Upload } from "lucide-react";
 
@@ -96,6 +97,7 @@ function PrayerPage() {
 
   const handleFileUpload = async (file: File) => {
     try {
+      if (file.size > 12 * 1024 * 1024 || file.size === 0 || (file.type && !file.type.startsWith("audio/"))) throw new Error("invalid_audio");
       const reader = new FileReader();
       reader.onload = () => {
         const dataUrl = reader.result as string;
@@ -465,13 +467,27 @@ function PrayerPage() {
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
               />
+              <Button type="button" variant="outline" onClick={async () => {
+                if (!isAndroidMedia()) { document.getElementById("prayer-audio-file")?.click(); return; }
+                try {
+                  const picked = await NativeMedia.pickAudio();
+                  if (picked.cancelled) { toast.info("تم إلغاء اختيار الملف"); return; }
+                  if (!picked.dataUrl) throw new Error("audio_read_failed");
+                  const id = `custom-${Date.now()}`;
+                  addCustomAdhan({ id, name: customName || picked.name || "أذان", url: picked.dataUrl });
+                  setPrayerAdhan(id); setCustomName(""); toast.success(tr("prayer.adhanAdded"));
+                } catch { toast.error("تعذر قراءة الصوت أو حفظه. اختر ملفاً صوتياً لا يتجاوز 12 ميغابايت وتحقق من مساحة التخزين."); }
+              }}>{tr("prayer.adhanUpload")}</Button>
               <input
+                id="prayer-audio-file"
+                aria-label="ملف صوت الأذان"
                 type="file"
                 accept="audio/*"
                 className="block w-full text-sm"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) void handleFileUpload(f);
+                  e.target.value = "";
                 }}
               />
               <div className="flex gap-2">

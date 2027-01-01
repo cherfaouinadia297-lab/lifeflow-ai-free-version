@@ -33,6 +33,7 @@ public class AlarmForegroundService extends Service {
         String payload = intent == null ? null : intent.getStringExtra(AlarmScheduler.EXTRA_PAYLOAD);
         JSONObject item = parse(payload);
         ensureChannel(this);
+        if ("prayer".equals(item.optString("kind"))) ensurePrayerChannel();
         startForeground(NOTIFICATION_ID, buildNotification(item, payload));
         startSound(item);
         return START_NOT_STICKY;
@@ -57,6 +58,24 @@ public class AlarmForegroundService extends Service {
         nm.createNotificationChannel(ch);
     }
 
+    static String channelFor(JSONObject item) {
+        return "prayer".equals(item.optString("kind")) ? "lifeflow-prayer-playback-v2" : CHANNEL_ID;
+    }
+
+    private void ensurePrayerChannel() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        String id = "lifeflow-prayer-playback-v2";
+        if (nm.getNotificationChannel(id) != null) return;
+        NotificationChannel old = nm.getNotificationChannel(CHANNEL_ID);
+        NotificationChannel ch = new NotificationChannel(id, "LifeFlow · الأذان", old == null ? NotificationManager.IMPORTANCE_HIGH : old.getImportance());
+        ch.setSound(null, null); // The complete selected adhan is played only by MediaPlayer.
+        ch.enableVibration(old == null || old.shouldVibrate());
+        if (old != null && old.getVibrationPattern() != null) ch.setVibrationPattern(old.getVibrationPattern());
+        ch.setLockscreenVisibility(old == null ? Notification.VISIBILITY_PUBLIC : old.getLockscreenVisibility());
+        nm.createNotificationChannel(ch);
+    }
+
     private Notification buildNotification(JSONObject item, String payload) {
         String title = item.optString("title", "LifeFlow Alarm");
         String body = item.optString("body", "Alarm is ringing");
@@ -68,7 +87,7 @@ public class AlarmForegroundService extends Service {
         PendingIntent content = PendingIntent.getActivity(this, 7002, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(this, AlarmForegroundService.class).setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(this, 7003, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        return new NotificationCompat.Builder(this, channelFor(item))
                 .setSmallIcon(R.drawable.ic_stat_lifeflow)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -97,6 +116,7 @@ public class AlarmForegroundService extends Service {
                         .build());
             }
             String selected = item.optString("soundUrl", "");
+            if (selected.isEmpty() && "prayer".equals(item.optString("kind"))) throw new IllegalArgumentException("selected_adhan_missing");
             player.setDataSource(this, selected.isEmpty() ? uri : Uri.parse(selected));
             float volume = (float) Math.max(0, Math.min(1, item.optDouble("volume", 0.7)));
             player.setVolume(volume, volume);
@@ -125,7 +145,10 @@ public class AlarmForegroundService extends Service {
 
     private void stopSound() {
         handler.removeCallbacksAndMessages(null);
-        try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) {}
+        if (player != null) {
+            try { player.stop(); } catch (Exception ignored) {}
+            player.release();
+        }
         player = null;
     }
 

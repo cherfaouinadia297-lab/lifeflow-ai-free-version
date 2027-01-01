@@ -16,6 +16,17 @@ public class AlarmReceiver extends BroadcastReceiver {
                 wl.acquire(60_000L);
             }
             String payload = intent.getStringExtra(AlarmScheduler.EXTRA_PAYLOAD);
+            org.json.JSONObject item;
+            try { item = new org.json.JSONObject(payload); } catch (Exception e) { return; }
+            if ("task".equals(item.optString("kind")) || "timer".equals(item.optString("kind"))) {
+                try {
+                    if ("timer".equals(item.optString("kind"))) TaskNotifications.finishTimer(context, item);
+                    else TaskNotifications.show(context, item);
+                }
+                catch (Exception e) { android.util.Log.e("LifeFlowAlarms", "Selected notification sound failed", e); }
+                AlarmScheduler.scheduleFromStore(context);
+                return;
+            }
             Intent service = new Intent(context, AlarmForegroundService.class);
             service.putExtra(AlarmScheduler.EXTRA_PAYLOAD, payload);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(service);

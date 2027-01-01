@@ -26,7 +26,14 @@ public class LifeFlowAlarmsPlugin extends Plugin {
             JSArray arr = call.getArray("alarms", new JSArray());
             JSONArray items = new JSONArray(arr.toString());
             for (int i = 0; i < items.length(); i++) AlarmSound.prepare(getContext(), items.getJSONObject(i));
+            // A WebView finishing the timer must not cancel a due native notification before delivery.
+            JSONArray previous = AlarmStore.getItems(getContext());
+            for (int i = 0; i < previous.length(); i++) {
+                org.json.JSONObject old = previous.getJSONObject(i);
+                if ("timer".equals(old.optString("kind")) && old.optLong("epochMillis") <= System.currentTimeMillis()) TaskNotifications.finishTimer(getContext(), old);
+            }
             AlarmScheduler.replaceAll(getContext(), items);
+            TaskNotifications.timer(getContext(), call.getObject("timer"));
             JSObject ret = new JSObject();
             ret.put("stored", AlarmScheduler.storedItemCount(getContext()));
             ret.put("pending", AlarmScheduler.pendingCount(getContext()));

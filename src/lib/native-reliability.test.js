@@ -38,3 +38,29 @@ describe('native reliability', () => {
     expect(buildNativeAlarmItems({ ...app, prayer }, wake).find(a => a.kind === 'prayer')?.soundUrl).toBe('data:audio/mp3;base64,AAA=');
   });
 });
+
+describe('scoped Android sound and voice repairs', () => {
+  test('saved task ringtone and volume are carried to native PCM events', () => {
+    const task = { id: 't1', title: 'study', date: '2099-01-01', startTime: '10:00', repeat: 'none', completed: false };
+    const state = { ...app, ringtone: 'digital', tasks: [task] };
+    const selected = buildNativeAlarmItems(state, wake).find(a => a.id === 'task:t1');
+    expect(selected.synth.events).toHaveLength(6);
+    expect(selected.synth.events[0]).toEqual({ frequency: 1200, start: 0, duration: .08, volume: .6, wave: 'square' });
+    expect(buildNativeAlarmItems({ ...state, ringtone: 'calm' }, wake).find(a => a.id === 'task:t1').synth.events[0].frequency).toBe(440);
+  });
+  test('custom task audio reaches native file preparation without changing wake choices', () => {
+    const task = { id: 't1', title: 'study', date: '2099-01-01', startTime: '10:00', repeat: 'none', completed: false };
+    const custom = { ...wake, customs: [{ id: 'custom-tone', dataUrl: 'data:audio/wav;base64,AAAA' }] };
+    const item = buildNativeAlarmItems({ ...app, ringtone: 'custom-tone', tasks: [task] }, custom).find(a => a.kind === 'task');
+    expect(item.soundUrl).toBe('data:audio/wav;base64,AAAA'); expect(item.synth).toBeUndefined();
+  });
+  test('complete adhan is at prayer time; early reminder is separate and not adhan', () => {
+    const date = '2099-01-01';
+    const prayer = { ...app.prayer, enabled: {}, reminderMinutes: 10, adhanId: 'personal', customAdhans: [{ id: 'personal', name: 'my adhan', url: 'data:audio/mp3;base64,AAA=' }], cache: { date, timings: { Fajr: '05:00' } } };
+    const items = buildNativeAlarmItems({ ...app, prayer }, wake);
+    const adhan = items.find(a => a.kind === 'prayer'), early = items.find(a => a.id.startsWith('prayer-reminder:'));
+    expect(adhan.epochMillis).toBe(new Date(`${date}T05:00:00`).getTime());
+    expect(adhan.epochMillis - early.epochMillis).toBe(600000);
+    expect(early.kind).toBe('task'); expect(early.soundUrl).toBeUndefined();
+  });
+});

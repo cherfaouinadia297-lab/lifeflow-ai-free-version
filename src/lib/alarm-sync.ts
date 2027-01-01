@@ -6,13 +6,14 @@ import { makeI18n } from "./i18n";
 import { oneTimeWakeAt, fallbackNotifications } from "./native-schedule";
 
 import { BUILT_IN_RINGTONES, type SynthPattern } from "./ringtones-catalog";
+import { notificationSound } from "./notification-sound";
 import { resolveAdhan } from "./adhan-library";
 
 export interface NativeAlarmItem {
   id: string;
   kind: "task" | "wake" | "prayer" | "timer";
   soundUrl?: string;
-  synth?: SynthPattern;
+  synth?: SynthPattern | ReturnType<typeof notificationSound>;
   fadeInSeconds?: number;
   title: string;
   body: string;
@@ -53,7 +54,7 @@ export interface NativeAlarmDiagnostics {
 
 interface LifeFlowAlarmsPlugin {
   requestAuthorization(): Promise<{ status: string }>;
-  sync(options: { alarms: NativeAlarmItem[] }): Promise<{ stored: number; pending: number }>;
+  sync(options: { alarms: NativeAlarmItem[]; timer?: { endsAt: number | null; pausedRemaining: number | null; title: string } }): Promise<{ stored: number; pending: number }>;
   diagnostics(): Promise<NativeAlarmDiagnostics>;
   openExactAlarmSettings(): Promise<void>;
   openBatterySettings(): Promise<void>;
@@ -71,11 +72,18 @@ function dateTimeMs(date: string, time: string) {
 export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAlarmItem[] {
   const now = Date.now();
   const { t } = makeI18n(app.language);
+  const imported = wake.customs.find(r => r.id === app.ringtone);
+  const taskAudio = {
+    synth: BUILT_IN_RINGTONES.find(r => r.id === app.ringtone)?.synth ?? (imported ? undefined : notificationSound(app.ringtone ?? "classic", app.volume)),
+    soundUrl: imported?.dataUrl,
+  };
   const tasks: NativeAlarmItem[] = app.tasks
     .filter((t: Task) => !t.completed && !t.notified && t.date && t.startTime)
     .map((t) => ({
       id: `task:${t.id}`,
       kind: "task" as const,
+      ...taskAudio,
+      volume: app.volume,
       title: t.title,
       body: t.description || `${t.startTime} · LifeFlow AI`,
       enabled: t.repeat !== "none" || dateTimeMs(t.date, t.startTime) > now,
@@ -108,13 +116,20 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
   if (prayer.cache) {
     for (const [key, time] of Object.entries(prayer.cache.timings)) {
       if (key === "Sunrise" || prayer.enabled[key] === false) continue;
-      const at = dateTimeMs(prayer.cache.date, time) - prayer.reminderMinutes * 60_000;
+      const at = dateTimeMs(prayer.cache.date, time);
       if (at <= now) continue;
       const label = t(`prayer.${key.toLowerCase()}`);
+      const reminderAt = at - prayer.reminderMinutes * 60_000;
+      if (prayer.reminderMinutes > 0 && reminderAt > now) prayerAlarms.push({
+        id: `prayer-reminder:${prayer.cache.date}:${key}`, kind: "task", title: `🕌 ${label}`,
+        body: `${prayer.reminderMinutes} min · ${time}`, enabled: true, epochMillis: reminderAt,
+        ...taskAudio, volume: app.volume,
+      });
       prayerAlarms.push({
         id: `prayer:${prayer.cache.date}:${key}`,
         kind: "prayer",
         soundUrl: resolveAdhan(prayer.adhanId, prayer.customAdhans)?.url,
+        ...(prayer.adhanId === "beep" ? { synth: notificationSound("classic", app.volume) } : {}),
         volume: app.volume,
         title: `🕌 ${label}`,
         body: `${prayer.coords?.city ?? "LifeFlow AI"} · ${time}`,
@@ -128,7 +143,7 @@ export function buildNativeAlarmItems(app: AppState, wake: WakeState): NativeAla
 
   const timerAlarms: NativeAlarmItem[] = app.timer.endsAt && app.timer.endsAt > now ? [{
     id: "timer:pomodoro", kind: "timer", title: t("timer"), body: t("timer.done"),
-    enabled: true, epochMillis: app.timer.endsAt, volume: app.volume,
+    enabled: true, epochMillis: app.timer.endsAt, volume: app.volume, ...taskAudio,
   }] : [];
   return [...tasks, ...wakeAlarms, ...prayerAlarms, ...timerAlarms].map((item) => ({ ...item, language: app.language, stopLabel: t("stopAlarm"), snoozeLabel: t("wake.snooze") }));
 }
@@ -140,7 +155,7 @@ export function syncAllNativeAlarms(app: AppState, wake: WakeState): Promise<voi
   const run = async () => {
     if (Capacitor.isPluginAvailable("LifeFlowAlarms")) {
       // A scheduling failure is NOT a reason to schedule a second set through another plugin.
-      await LifeFlowAlarms.sync({ alarms });
+      await LifeFlowAlarms.sync({ alarms, timer: { endsAt: app.timer.endsAt, pausedRemaining: app.timer.pausedRemaining, title: makeI18n(app.language).t("timer") } });
       return;
     }
     const pending = await LocalNotifications.getPending();
